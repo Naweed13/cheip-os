@@ -46,7 +46,7 @@ impl Words {
                 if value.is_empty() {
                     return None;
                 }
-                out = out.replace(&format!("%{n}"), self.map.get(value).map_or(value, |v| v.as_str()));
+                out = out.replace(&format!("%{n}"), &mark(&self.code, &self.map.get(value).cloned().unwrap_or_else(|| value.to_string())));
                 rest = &rest[end + next.len()..];
             }
             Some(out)
@@ -115,6 +115,22 @@ pub fn set(lang: &str) {
     let _ = slint::select_bundled_translation(if found.is_some() { lang } else { "" });
 }
 
+fn is_rtl(lang: &str) -> bool {
+    matches!(lang, "ckb" | "ar" | "fa" | "ur" | "he")
+}
+
+/// Written from right to left: the pages are mirrored (Theme.rtl)
+pub fn rtl() -> bool {
+    is_rtl(&current())
+}
+
+/// A value inside a sentence written from right to left: "6\u{b0}", "+39 02
+/// 1234" and "1.2 GHz" keep their order between two invisible marks
+fn mark(lang: &str, v: &str) -> String {
+    let own = |c: char| matches!(c, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fefc}');
+    if is_rtl(lang) && v.chars().any(|c| c.is_ascii_digit()) && !v.chars().any(own) { format!("\u{200e}{v}\u{200e}") } else { v.to_string() }
+}
+
 /// The current language code ("en" when none is set)
 pub fn current() -> String {
     CUR.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|w| w.code.clone()).unwrap_or_else(|| "en".into())
@@ -125,8 +141,9 @@ pub fn current() -> String {
 /// first: a file name like a%20b.pdf, usually %1, is not taken for a %2
 pub fn trf(s: &str, values: &[&str]) -> String {
     let mut t = tr(s);
+    let lang = current();
     for (i, v) in values.iter().enumerate().rev() {
-        t = t.replace(&format!("%{}", i + 1), v);
+        t = t.replace(&format!("%{}", i + 1), &mark(&lang, v));
     }
     t
 }

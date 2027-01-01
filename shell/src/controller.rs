@@ -2968,6 +2968,7 @@ fn screen_timeout_tick(ui: &AppWindow) {
 }
 
 pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Shared {
+    crate::fonts::add();
     let st: Shared = Rc::new(RefCell::new(State::new(store, now, live)));
     UI.with(|u| *u.borrow_mut() = Some(ui.as_weak()));
     STATE.with(|s| *s.borrow_mut() = Some(st.clone()));

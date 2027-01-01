@@ -441,7 +441,7 @@ export component LockScreen inherits Rectangle {
         visible: !root.asking;
         animate y { duration: Theme.slow; easing: Theme.ease; }
 
-        StatusBar { system: true; y: 0; width: parent.width; show-time: false; notifs: false; fg: Style.wp-ink; }
+        StatusBar { transform-scale-x: Theme.mx; system: true; y: 0; width: parent.width; show-time: false; notifs: false; fg: Style.wp-ink; }
 
         // big stacked clock
         Text {
@@ -2594,7 +2594,7 @@ export component SwitcherScreen inherits Rectangle {
     }
 
     Wallpaper { dim: 0.74; }
-    StatusBar { system: true; y: 0; width: parent.width; fg: #ffffff; }
+    StatusBar { transform-scale-x: Theme.mx; system: true; y: 0; width: parent.width; fg: #ffffff; }
 
     // cards back to front: the one in the centre is drawn last (on top)
     // the cards stay below the status bar and above the RAM bar

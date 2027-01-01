@@ -131,7 +131,7 @@ export component WebAddress inherits Rectangle {
         Icon { d: Icons.back; size: 22px; tint: Theme.on-surface; }
         cb := TouchArea { clicked => { WebG.editing = false; } }
     }
-    f := Field {
+    f := Field { mirrored: false;
         x: 60px; y: 32px; width: parent.width - 72px; height: 52px;
         placeholder: @tr("Search or type an address");
         kind: InputType.text;
@@ -292,7 +292,7 @@ export component WebHomeSheet inherits Rectangle {
         border-radius: 28px; background: Theme.container-high;
         TouchArea { }
         Text { x: 24px; y: 22px; text: @tr("Add to home screen"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500; }
-        f := Field { x: 20px; y: 66px; width: parent.width - 40px; text: WebG.title != "" ? WebG.title : WebG.host; placeholder: @tr("Name"); }
+        f := Field { mirrored: false; x: 20px; y: 66px; width: parent.width - 40px; text: WebG.title != "" ? WebG.title : WebG.host; placeholder: @tr("Name"); }
         Text { x: 24px; y: 134px; text: @tr("Icon"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; font-weight: 600; }
         HorizontalLayout {
             x: 20px; y: 156px; width: parent.width - 40px; height: 52px; spacing: 6px;

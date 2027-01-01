@@ -31,14 +31,22 @@ pub fn long_label(d: NaiveDate) -> String {
     if crate::i18n::current() == "en" { format!("{wd}, {mo} {}", d.day()) } else { format!("{wd} {} {mo}", d.day()) }
 }
 
+/// Languages whose names of days and months are not cut to three letters:
+/// in Kurdish two months begin with the same word, and cut letters change shape
+fn whole_names() -> bool {
+    crate::i18n::rtl()
+}
+
 /// "Nov"
 pub fn short_month(m0: usize) -> String {
-    crate::i18n::tr(MONTHS[m0]).chars().take(3).collect()
+    let n = crate::i18n::tr(MONTHS[m0]);
+    if whole_names() { n } else { n.chars().take(3).collect() }
 }
 
 /// "Mon"
 pub fn short_day(i: usize) -> String {
-    crate::i18n::tr(WEEKDAYS[i]).chars().take(3).collect()
+    let n = crate::i18n::tr(WEEKDAYS[i]);
+    if whole_names() { n } else { n.chars().take(3).collect() }
 }
 
 /// "Nov 25, 2026"
