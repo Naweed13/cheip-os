@@ -201,6 +201,21 @@ component SwitchItem inherits GroupItem {
     Switch { x: parent.width - 68px; on: root.enabled && root.on; enabled: root.enabled; opacity: root.enabled ? 1 : 0.38; toggled(v) => { root.toggled(v); } }
 }
 
+// A keyboard that was added, with the way to take it out again
+component KeyboardItem inherits GroupItem {
+    in property <string> label;
+    in property <string> detail;
+    in property <bool> removable;
+    callback removed();
+    height: 76px;
+    VerticalLayout {
+        x: 20px; width: parent.width - 88px; alignment: center; spacing: 2px;
+        Text { text: root.label; color: Theme.on-surface; font-family: Theme.body; font-size: 17px; overflow: elide; }
+        Text { text: root.detail; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; overflow: elide; }
+    }
+    if root.removable: RoundButton { x: parent.width - 60px; y: (parent.height - self.height) / 2; icon: Icons.trash; clicked => { root.removed(); } }
+}
+
 // A setting with a value: tap to choose another (opens the choice sheet)
 component ChoiceItem inherits GroupItem {
     in property <string> label;
@@ -703,8 +718,20 @@ export component SettingsApp inherits Rectangle {
         width: root.pane-w; pane: root.wide;
         title: @tr("Keyboard");
         Header { text: @tr("Typing"); }
-        SwitchItem { first: true; label: @tr("Vibrate on keypress"); detail: @tr("A light tick on every key"); on: Sys.kbd-vibrate; toggled(v) => { Sys.pref("kbd_vibrate", v ? 1 : 0); } }
+        SwitchItem { first: true; label: @tr("Number row"); detail: @tr("The numbers above the letters, on every keyboard"); on: Kbd.num-row; toggled(v) => { Sys.pref("kbd_num_row", v ? 1 : 0); } }
+        SwitchItem { label: @tr("Vibrate on keypress"); detail: @tr("A light tick on every key"); on: Sys.kbd-vibrate; toggled(v) => { Sys.pref("kbd_vibrate", v ? 1 : 0); } }
         SwitchItem { last: true; label: @tr("Popup on keypress"); detail: @tr("Show the letter above your finger"); on: Kbd.preview; toggled(v) => { Sys.pref("kbd_preview", v ? 1 : 0); } }
+        Header { text: @tr("Keyboards"); }
+        for k[i] in Kbd.layouts: KeyboardItem {
+            first: i == 0; last: !Kbd.can-add && i == Kbd.layouts.length - 1;
+            label: k.name; detail: k.detail; removable: Kbd.many;
+            removed => { Kbd.layout-removed(k.id); }
+        }
+        if Kbd.can-add: MainRow { last: true; icon: Icons.plus; hue: 0; label: @tr("Add keyboard"); detail: @tr("For another language"); clicked => { Settings.row-clicked("opt:kbd-add"); } }
+        if Kbd.many: Text {
+            x: 20px; width: parent.width - 40px; height: self.preferred-height + 20px; vertical-alignment: center; wrap: word-wrap;
+            text: @tr("The globe key goes to the next keyboard. Hold it to see them all."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+        }
     }
 
     if root.live == "display": Page {

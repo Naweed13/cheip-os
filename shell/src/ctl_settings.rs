@@ -447,10 +447,11 @@ fn opt(st: &State, k: &str) -> String {
 }
 
 /// Choices for a list row: fixed ones, or any app for the shortcuts
-fn opt_list(ui: &AppWindow, _st: &State, k: &str) -> Vec<String> {
+fn opt_list(ui: &AppWindow, st: &State, k: &str) -> Vec<String> {
     use slint::Model;
     match k {
         "lang" => crate::i18n::languages().iter().map(|(_, n)| n.to_string()).collect(),
+        "kbd-add" => crate::ctl_keyboard::not_added(st),
         "lock_left" | "lock_right" | "powerapp" => {
             let mut v: Vec<String> = vec![if k == "powerapp" { "Off" } else { "None" }.into(), "Flashlight".into(), "Camera".into()];
             let mut apps: Vec<String> = ui.global::<Shell>().get_apps().iter()
@@ -469,6 +470,7 @@ fn opt_list(ui: &AppWindow, _st: &State, k: &str) -> Vec<String> {
 fn opt_title(k: &str) -> &'static str {
     match k {
         "lang" => "Languages",
+        "kbd-add" => "Add keyboard",
         "lock_left" => "Left shortcut",
         "lock_right" => "Right shortcut",
         "lockscreen" => "Notifications on the lock screen",
@@ -482,6 +484,10 @@ fn opt_title(k: &str) -> &'static str {
 
 /// A choice from the sheet: saved and applied
 fn opt_picked(ui: &AppWindow, s: &mut State, k: &str, val: &str) {
+    if k == "kbd-add" {
+        crate::ctl_keyboard::add_named(ui, s, val);
+        return;
+    }
     if k == "lang" {
         let Some(code) = crate::i18n::languages().iter().find(|(_, n)| *n == val).map(|(c, _)| c.to_string()) else { return };
         s.store.data.prefs.insert("lang".into(), code.clone());
@@ -495,6 +501,10 @@ fn opt_picked(ui: &AppWindow, s: &mut State, k: &str, val: &str) {
             crate::i18n::set(&code);
             let Some(ui) = w.upgrade() else { return };
             ui.global::<Theme>().set_rtl(crate::i18n::rtl());
+            // Kurdish chosen: its keyboard comes with it
+            if code == "ckb" {
+                crate::ctl_keyboard::add(&ui, "ckb");
+            }
             if let Some(st) = shared() {
                 if let Ok(s) = st.try_borrow() {
                     crate::controller::push_all(&ui, &s);

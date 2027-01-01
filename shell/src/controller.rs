@@ -2817,6 +2817,7 @@ fn set_pref_ui(ui: &AppWindow, k: &str, v: i32) {
         "touchvib" => s.set_touch_vib(v != 0),
         "vibrate_ring" => s.set_vibrate_on_ring(v != 0),
         "kbd_preview" => ui.global::<Kbd>().set_preview(v != 0),
+        "kbd_num_row" => ui.global::<Kbd>().set_num_row(v != 0),
         "boost" => s.set_boost(v != 0),
         "saver_auto" => s.set_saver_auto(v),
         "standby_clean" => s.set_standby_clean(v != 0),
@@ -3205,6 +3206,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
                 ui.global::<Kbd>().invoke_key(t);
             }
         });
+        crate::ctl_keyboard::wire(ui);
         // On-screen keyboard: every key becomes a real key event for the focused field
         let w = ui.as_weak();
         ui.global::<Kbd>().on_key(move |t| {
@@ -4366,6 +4368,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
                 set_pref_ui(ui, name, v);
             }
         }
+        crate::ctl_keyboard::push(ui, &s);
         // Sound mode, ringtone, volume and brightness as you left them
         let sysg = ui.global::<Sys>();
         let pf = |k: &str| s.store.data.prefs.get(k).and_then(|v| v.parse::<f32>().ok());

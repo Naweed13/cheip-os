@@ -435,6 +435,10 @@ fn main() {
     let first = std::env::var("CHEIP_FIRST").is_ok();
     let store = if first { cheip_shell::store::Store::memory(cheip_shell::store::Data::first_start()) } else { cheip_shell::demo::store() };
     let st = controller::wire(&ui, store, now, false);
+    if cheip_shell::i18n::rtl() {
+        cheip_shell::ctl_keyboard::add(&ui, "ckb");
+        ui.global::<Kbd>().set_num_row(true);
+    }
 
     if !first {
         cheip_shell::demo::apply(&ui, &st);
@@ -1708,10 +1712,119 @@ fn main() {
         // the keyboard over an app (as for an outside app's field), with
         // two copied texts in the clipboard
         ui.global::<cheip_shell::Kbd>().set_clips(slint::ModelRc::new(slint::VecModel::from(vec![slint::SharedString::from("cheipstudio.org"), slint::SharedString::from("See you at 8")])));
+        if std::env::var("CHEIP_KEYS").is_ok() {
+            // backspace in a real field: Kurdish and every emoji typed, taken away one by one
+            use i_slint_core::{items::TextInput, window::WindowInner};
+            let k = ui.global::<cheip_shell::Kbd>();
+            let p = slint::LogicalPosition::new(w_px() as f32 / 4.0, 158.0);
+            window.dispatch_event(WindowEvent::PointerPressed { position: p, button: slint::platform::PointerEventButton::Left });
+            window.dispatch_event(WindowEvent::PointerReleased { position: p, button: slint::platform::PointerEventButton::Left });
+            ctx.advance(400);
+            let now = || {
+                let i = WindowInner::from_pub(ui.window()).focus_item.borrow().upgrade();
+                i.and_then(|i| i.downcast::<TextInput>()).map(|f| f.as_pin_ref().text().to_string())
+            };
+            println!("KEYS field focused: {}", now().is_some());
+            let back: slint::SharedString = slint::platform::Key::Backspace.into();
+            let (mut good, mut bad) = (0, Vec::new());
+            for e in include_str!("../emoji.txt").split_whitespace() {
+                let (a, b) = (format!("سڵاو {e}"), format!("سڵاو {e}دۆست"));
+                for c in b.chars().take(5) { k.invoke_key(slint::SharedString::from(c.to_string())); }
+                k.invoke_key(e.into());
+                for c in "دۆست".chars() { k.invoke_key(slint::SharedString::from(c.to_string())); }
+                let typed = now() == Some(b);
+                for _ in 0..4 { k.invoke_key(back.clone()); }
+                let letters = now() == Some(a);
+                k.invoke_key(back.clone());
+                let emoji = now().as_deref() == Some("سڵاو ");
+                for _ in 0..5 { k.invoke_key(back.clone()); }
+                if typed && letters && emoji && now().as_deref() == Some("") { good += 1 } else { bad.push(e); while now().is_some_and(|t| !t.is_empty()) { k.invoke_key(back.clone()); } }
+            }
+            println!("KEYS good {good}, bad {} {:?}", bad.len(), &bad[..bad.len().min(20)]);
+            for t in ["سڵاو ☺️❤️♥️✔️▶️😀 دۆست"] { k.invoke_key(t.into()); }
+            ctx.advance(400);
+            ctx.shot("keys-field");
+            k.invoke_emoji_show(8, 8);
+            k.set_emoji_open(true);
+            ctx.advance(400);
+            ctx.shot("keys-signs");
+            return;
+        }
         shell.set_wl_app(true);
         shell.set_wl_kb(true);
         ctx.advance(500);
         ctx.shot("chrome-keyboard");
+        if std::env::var("CHEIP_LANG").is_ok_and(|l| l == "ckb") {
+            // the Kurdish keyboard: its symbol pages, the number pad, held keys
+            let k = ui.global::<cheip_shell::Kbd>();
+            k.set_symbols(true);
+            ctx.advance(300);
+            ctx.shot("ckb-symbols");
+            k.set_sym2(true);
+            ctx.advance(300);
+            ctx.shot("ckb-symbols2");
+            k.set_sym2(false);
+            k.set_symbols(false);
+            k.set_pad(true);
+            ctx.advance(300);
+            ctx.shot("ckb-pad");
+            k.set_pad(false);
+            ctx.advance(300);
+            // held: places counted from the bottom of the keyboard
+            let (w, h) = (w_px() as f32 / 2.0, h_px() as f32 / 2.0);
+            for (name, x, up) in [("one", 0.06, 273.0), ("five", 0.45, 273.0), ("zero", 0.94, 273.0), ("we", 0.77, 113.0), ("dot", 0.80, 62.0), ("ye", 0.24, 163.0), ("he", 0.14, 113.0), ("comma", 0.20, 62.0)] {
+                let p = slint::LogicalPosition::new(w * x, h - up);
+                window.dispatch_event(WindowEvent::PointerPressed { position: p, button: slint::platform::PointerEventButton::Left });
+                ctx.advance(700);
+                ctx.shot(&format!("ckb-held-{name}"));
+                window.dispatch_event(WindowEvent::PointerReleased { position: p, button: slint::platform::PointerEventButton::Left });
+                ctx.advance(300);
+            }
+            // the comma let go on its first icon: the emoji
+            ctx.shot("ckb-emoji");
+            k.invoke_emoji_show(5, 8);
+            ctx.advance(300);
+            ctx.shot("ckb-emoji-food");
+            k.invoke_emoji_typed("🍕".into());
+            k.invoke_emoji_typed("😀".into());
+            k.invoke_emoji_show(0, 8);
+            ctx.advance(300);
+            ctx.shot("ckb-emoji-recent");
+            k.set_emoji_open(false);
+            ctx.advance(200);
+            // the globe held, then tapped: the list, the other keyboard
+            let p = slint::LogicalPosition::new(w * 0.31, h - 62.0);
+            window.dispatch_event(WindowEvent::PointerPressed { position: p, button: slint::platform::PointerEventButton::Left });
+            ctx.advance(700);
+            window.dispatch_event(WindowEvent::PointerReleased { position: p, button: slint::platform::PointerEventButton::Left });
+            ctx.advance(300);
+            ctx.shot("ckb-list");
+            k.set_list_open(false);
+            ctx.advance(200);
+            window.dispatch_event(WindowEvent::PointerPressed { position: p, button: slint::platform::PointerEventButton::Left });
+            window.dispatch_event(WindowEvent::PointerReleased { position: p, button: slint::platform::PointerEventButton::Left });
+            ctx.advance(300);
+            ctx.shot("latin-numbers");
+            k.set_num_row(false);
+            ctx.advance(300);
+            ctx.shot("latin-plain");
+            k.invoke_layout_picked("ckb".into());
+            ctx.advance(300);
+            ctx.shot("ckb-plain");
+            shell.set_wl_kb(false);
+            shell.set_wl_app(false);
+            k.invoke_open_settings();
+            std::thread::sleep(Duration::from_millis(60));
+            ctx.advance(900);
+            ctx.shot("settings-keyboard");
+            k.invoke_layout_removed("latin".into());
+            ctx.advance(300);
+            ctx.shot("settings-keyboard-one");
+            ui.global::<cheip_shell::Settings>().invoke_row_clicked("opt:kbd-add".into());
+            ctx.advance(700);
+            ctx.shot("settings-keyboard-add");
+            ctx.advance(300);
+        }
         shell.set_wl_kb(false);
         shell.set_wl_app(false);
         ctx.advance(300);

@@ -28,6 +28,7 @@ pub mod ctl_caldav;
 pub mod ctl_accounts;
 pub mod ctl_comm;
 pub mod ctl_files;
+pub mod ctl_keyboard;
 pub mod ctl_settings;
 pub mod ctl_web;
 pub mod ctl_mem;
@@ -56,8 +57,6 @@ pub mod ctl_browser {
 pub mod ctl_pick;
 #[cfg(feature = "native")]
 pub mod mail;
-#[cfg(feature = "native")]
-pub mod ctl_keyboard;
 #[cfg(feature = "native")]
 pub mod ctl_mail;
 #[cfg(feature = "native")]
